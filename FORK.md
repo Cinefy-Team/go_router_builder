@@ -5,6 +5,7 @@ Everything here is additive: code written for the upstream version generates the
 * A route can take the parameters of the route it extends with `super`, so a child does not redeclare `movieId`. Field lookup includes inherited fields (path, query, `$extra` and parameter codecs).
 * New `@ChildRoute`, `@PathId` and `@ForwardTo` annotations, in the `typed_route_annotations` package. A class that extends an annotated route is nested under it, with a static segment (`@ChildRoute('actors')`) or a segment taken from the `@PathId` field (`@ChildRoute()`), so the `routes: [...]` list is optional. Existing `@TypedGoRoute` trees with `routes: [...]` keep working next to this form.
 * `@ForwardTo(Child)` on a parent without a screen redirects its own address to `Child`. The children of that parent do not inherit the redirect.
+* Back on the `@ForwardTo` target leaves the flow without a `PopScope` in the screen: it goes to the page under the parent, or closes the app when there is none. A target opened by `push` over another screen returns to it, any other child opened by a link goes back to the target, and a `PopScope` of the screen itself still wins. A target that overrides `buildPage` instead of `build` does not get this.
 * Clear build errors for a `@ChildRoute` without a parent route, without a segment or `@PathId`, with both, with two `@PathId`, or without its own `build`.
 
 ## Usage

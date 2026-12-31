@@ -510,6 +510,18 @@ class GoRouteConfig extends RouteBaseConfig with _GoRouteMixin {
     return '';
   }
 
+  /// Whether the parent forwards to this route, which makes it the first
+  /// screen of a flow.
+  bool get _isForwardTarget {
+    final InterfaceElement? pc = parent?.routeDataClass;
+    return pc is ClassElement && forwardTargetOf(pc) == routeDataClass;
+  }
+
+  @override
+  String get factorConstructorParameters => _isForwardTarget
+      ? 'factory: (state) => ForwardTargetRoute($_mixinName._fromState(state)),'
+      : super.factorConstructorParameters;
+
   @override
   String get _basePathForLocation => _joinedPath;
 

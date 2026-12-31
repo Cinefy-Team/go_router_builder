@@ -1,6 +1,6 @@
 name: typed_route_annotations
 description: Annotations and a small runtime widget used by the extended go_router_builder.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:

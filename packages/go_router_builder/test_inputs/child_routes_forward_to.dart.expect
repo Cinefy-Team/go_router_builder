@@ -6,7 +6,8 @@ RouteBase get $preferencesRoute => GoRouteData.$route(
     GoRouteData.$route(
       path: 'formats',
       hasOverriddenOnExit: true,
-      factory: $PreferencesFormatsRoute._fromState,
+      factory: (state) =>
+          ForwardTargetRoute($PreferencesFormatsRoute._fromState(state)),
     ),
     GoRouteData.$route(
       path: 'genres',
