@@ -1,0 +1,53 @@
+RouteBase get $remoteFirstRoute => GoRouteData.$route(
+  path: '/first',
+  hasOverriddenOnExit: false,
+  factory: $RemoteFirstRoute._fromState,
+);
+
+mixin $RemoteFirstRoute on GoRouteData {
+  static RemoteFirstRoute _fromState(GoRouterState state) =>
+      const RemoteFirstRoute();
+
+  @override
+  String get location => GoRouteData.$location('/first');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $remoteSecondRoute => GoRouteData.$route(
+  path: '/second',
+  hasOverriddenOnExit: false,
+  factory: $RemoteSecondRoute._fromState,
+);
+
+mixin $RemoteSecondRoute on GoRouteData {
+  static RemoteSecondRoute _fromState(GoRouterState state) =>
+      const RemoteSecondRoute();
+
+  @override
+  String get location => GoRouteData.$location('/second');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}

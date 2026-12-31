@@ -6,9 +6,17 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:typed_route_annotations/typed_route_annotations.dart';
 
-@TypedTabShell<LonelyShellRoute>()
+mixin $ListedRoute {}
+
+@TypedTabShell<LonelyShellRoute>(tabs: [ListedRoute])
 class LonelyShellRoute extends StatefulShellRouteData {
   const LonelyShellRoute();
+}
+
+@TypedGoRoute<ListedRoute>(path: '/listed')
+@InShell(LonelyShellRoute)
+class ListedRoute extends GoRouteData with $ListedRoute {
+  const ListedRoute();
 }
 
 @InShell(LonelyShellRoute)

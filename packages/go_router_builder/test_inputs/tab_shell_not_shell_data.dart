@@ -8,7 +8,7 @@ import 'package:typed_route_annotations/typed_route_annotations.dart';
 
 mixin $PlainRoute {}
 
-@TypedTabShell<PlainRoute>()
+@TypedTabShell<PlainRoute>(tabs: [PlainRoute])
 class PlainRoute extends GoRouteData with $PlainRoute {
   const PlainRoute();
 }
