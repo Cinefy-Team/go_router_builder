@@ -22,9 +22,9 @@ Iterable<ClassElement> childRouteClassesOf(LibraryElement library) =>
 /// same library, with static segments before parameter segments so a fixed
 /// path such as `top` is matched before `:id`.
 List<ClassElement> childRouteClasses(ClassElement parent) {
-  final List<ClassElement> found = childRouteClassesOf(
-    parent.library,
-  ).where((ClassElement c) => c.supertype?.element == parent).toList();
+  final List<ClassElement> found = childRouteClassesOf(parent.library)
+      .where((ClassElement c) => c.supertype?.element == parent)
+      .toList();
   final statics = <ClassElement>[];
   final params = <ClassElement>[];
   for (final c in found) {
@@ -49,7 +49,10 @@ FieldElement? _idField(ClassElement cls) {
 /// The path piece a `@ChildRoute` class contributes: its segment, or
 /// `:field` for the `@PathId` field.
 String childRoutePath(ClassElement cls) {
-  final String? segment = _childRoute.firstAnnotationOfExact(cls)!.getField('segment')?.toStringValue();
+  final String? segment = _childRoute
+      .firstAnnotationOfExact(cls)!
+      .getField('segment')
+      ?.toStringValue();
   final FieldElement? id = _idField(cls);
   if (segment != null && id != null) {
     throw InvalidGenerationSourceError(
@@ -63,7 +66,9 @@ String childRoutePath(ClassElement cls) {
       element: cls,
     );
   }
-  if (!cls.methods.any((MethodElement m) => m.displayName == 'build' || m.displayName == 'buildPage')) {
+  if (!cls.methods.any(
+    (MethodElement m) => m.displayName == 'build' || m.displayName == 'buildPage',
+  )) {
     throw InvalidGenerationSourceError(
       '${cls.displayName} must declare its own build() or buildPage(); '
       'it would otherwise show its parent screen.',
@@ -87,7 +92,10 @@ ClassElement? forwardTargetOf(ClassElement cls) {
   }
   final Element? target = obj.getField('target')?.toTypeValue()?.element;
   if (target is! ClassElement) {
-    throw InvalidGenerationSourceError('@ForwardTo on ${cls.displayName} needs a route class.', element: cls);
+    throw InvalidGenerationSourceError(
+      '@ForwardTo on ${cls.displayName} needs a route class.',
+      element: cls,
+    );
   }
   if (target.supertype?.element != cls) {
     throw InvalidGenerationSourceError(
@@ -104,3 +112,32 @@ ClassElement? forwardTargetOf(ClassElement cls) {
   }
   return target;
 }
+
+const TypeChecker _tabShell = TypeChecker.fromUrl('$_annotationsUrl#TypedTabShell');
+const TypeChecker _inShell = TypeChecker.fromUrl('$_annotationsUrl#InShell');
+
+/// Checks for `@TypedTabShell` annotations, which the generator reads together
+/// with the go_router ones.
+const TypeChecker tabShellChecker = _tabShell;
+
+/// The class named by `@InShell` on [cls], or null when it has none.
+ClassElement? inShellOf(ClassElement cls) {
+  final obj = _inShell.firstAnnotationOfExact(cls);
+  if (obj == null) {
+    return null;
+  }
+  final Element? target = obj.getField('shell')?.toTypeValue()?.element;
+  if (target is! ClassElement ||
+      !_tabShell.hasAnnotationOfExact(target) ||
+      target.library != cls.library) {
+    throw InvalidGenerationSourceError(
+      '@InShell on ${cls.displayName} must name a @TypedTabShell class declared in the same library.',
+      element: cls,
+    );
+  }
+  return target;
+}
+
+/// The classes of [library] marked with `@InShell`, in declaration order.
+Iterable<ClassElement> inShellClassesOf(LibraryElement library) =>
+    library.classes.where(_inShell.hasAnnotationOfExact);

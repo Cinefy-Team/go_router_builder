@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
+import 'package:collection/collection.dart';
 import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
@@ -32,9 +33,12 @@ class GoRouterGenerator extends Generator {
   /// How sibling routes that resolve to the same URL pattern are reported.
   final DuplicatePathSeverity duplicatePathSeverity;
 
-  TypeChecker get _typeChecker => TypeChecker.any(
-    _annotations.keys.map((String annotation) => TypeChecker.fromUrl('$_routeDataUrl#$annotation')),
-  );
+  TypeChecker get _typeChecker => TypeChecker.any(<TypeChecker>[
+    ..._annotations.keys.map(
+      (String annotation) => TypeChecker.fromUrl('$_routeDataUrl#$annotation'),
+    ),
+    tabShellChecker,
+  ]);
 
   @override
   FutureOr<String> generate(LibraryReader library, BuildStep buildStep) async {
@@ -72,6 +76,7 @@ ${getters.map((String e) => "$e,").join('\n')}
       );
     }
 
+    _moveTabsIntoShells(library.element, configs);
     reportDuplicateRoutePaths(configs, duplicatePathSeverity);
     _checkChildRoutesHaveParents(library.element, configs);
 
@@ -81,6 +86,48 @@ ${getters.map((String e) => "$e,").join('\n')}
       values.addAll(generatedValue.members);
     }
   }
+
+  /// Moves every `@InShell` route under the `@TypedTabShell` it names, one
+  /// branch each, in declaration order. The shell keeps its own position.
+  void _moveTabsIntoShells(LibraryElement library, List<RouteBaseConfig> configs) {
+    final shells = <Element, StatefulShellRouteConfig>{
+      for (final RouteBaseConfig c in configs)
+        if (c is StatefulShellRouteConfig) c.routeDataClass: c,
+    };
+    final tabbed = <Element>{};
+    for (final ClassElement cls in inShellClassesOf(library)) {
+      final ClassElement shellClass = inShellOf(cls)!;
+      if (hasChildRouteAnnotation(cls)) {
+        throw InvalidGenerationSourceError(
+          '${cls.displayName} is both @InShell and @ChildRoute; a tab must be a root route.',
+          element: cls,
+        );
+      }
+      final RouteBaseConfig? route = configs.firstWhereOrNull(
+        (RouteBaseConfig c) => c is GoRouteConfig && c.routeDataClass == cls,
+      );
+      if (route == null) {
+        throw InvalidGenerationSourceError(
+          '@InShell on ${cls.displayName} needs a @TypedGoRoute on the same class.',
+          element: cls,
+        );
+      }
+      addTabToShell(shells[shellClass]!, route);
+      tabbed.add(cls);
+    }
+    for (final MapEntry<Element, StatefulShellRouteConfig> shell in shells.entries) {
+      if (shell.value.children.isEmpty && _isTabShell(shell.key)) {
+        throw InvalidGenerationSourceError(
+          '@TypedTabShell on ${shell.key.displayName} has no tab: mark route classes with '
+          '@InShell(${shell.key.displayName}).',
+          element: shell.key,
+        );
+      }
+    }
+    configs.removeWhere((RouteBaseConfig c) => tabbed.contains(c.routeDataClass));
+  }
+
+  bool _isTabShell(Element e) => tabShellChecker.hasAnnotationOfExact(e);
 
   /// Every `@ChildRoute` class must be reached from a `@TypedGoRoute` in the
   /// same library through `extends`; otherwise it would silently get no route.
@@ -103,9 +150,24 @@ ${getters.map((String e) => "$e,").join('\n')}
     }
   }
 
+  RouteBaseConfig _tabShellConfig(Element element) {
+    final shellChecker = TypeChecker.fromUrl('$_routeDataUrl#StatefulShellRouteData');
+    if (element is! ClassElement ||
+        !element.allSupertypes.any((InterfaceType t) => shellChecker.isExactlyType(t))) {
+      throw InvalidGenerationSourceError(
+        'The @TypedTabShell annotation can only be applied to classes that extend `StatefulShellRouteData`.',
+        element: element,
+      );
+    }
+    return tabShellConfig(element);
+  }
+
   RouteBaseConfig _configForAnnotatedElement(Element element, ConstantReader annotation) {
     final String typedAnnotation = annotation.objectValue.type!.toStringNonNullable();
     final String type = typedAnnotation.substring(0, typedAnnotation.indexOf('<'));
+    if (type == 'TypedTabShell') {
+      return _tabShellConfig(element);
+    }
     final String routeData = _annotations[type]!;
     if (element is! ClassElement) {
       throw InvalidGenerationSourceError(

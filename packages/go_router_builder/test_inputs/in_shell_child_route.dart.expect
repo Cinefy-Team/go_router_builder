@@ -1,0 +1,1 @@
+ChildTabRoute is both @InShell and @ChildRoute; a tab must be a root route.

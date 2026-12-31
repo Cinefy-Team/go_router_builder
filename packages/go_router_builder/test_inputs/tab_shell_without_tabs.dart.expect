@@ -1,0 +1,1 @@
+@TypedTabShell on EmptyShellRoute has no tab: mark route classes with @InShell(EmptyShellRoute).
