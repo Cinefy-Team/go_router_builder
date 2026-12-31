@@ -1,0 +1,21 @@
+name: TEST PR proof
+
+on:
+  push:
+    branches: [test/actions-pr-proof]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open a pull request with the workflow token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head test/actions-pr-proof \
+            --title "TEST ONLY: proof that Actions can open pull requests" \
+            --body "Temporary test, closed right after."
