@@ -8,7 +8,7 @@ A copy of [`go_router_builder`](https://github.com/flutter/packages/tree/main/pa
 * New annotations `@ChildRoute`, `@PathId` and `@ForwardTo`, in the small `typed_route_annotations` package, nest a route under the class it extends instead of listing it in `routes: [...]`.
 * Clear build errors for a child route without a parent, a segment, or its own `build`.
 
-The first commit is the original 4.5.5 package, the second one holds our changes, so `git diff` shows exactly what differs. See `packages/go_router_builder/README.md` ("Extensions in this fork") for usage.
+The `upstream` branch holds the pure original of each release, so `git diff upstream` shows exactly what differs. See `FORK.md` for what changed and how to use it.
 
 ## Layout
 

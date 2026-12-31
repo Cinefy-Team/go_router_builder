@@ -1,12 +1,3 @@
-## 4.5.5+1
-
-Changes in this fork, all additive: code written for 4.5.5 generates the same output.
-
-* A route can inherit the parameters of the route it extends: `const Child({required super.movieId})` no longer needs its own `movieId` field. Field lookup now includes inherited fields (path, query, `$extra` and parameter codecs).
-* New `@ChildRoute`, `@PathId` and `@ForwardTo` annotations (package `typed_route_annotations`). A class that extends an annotated route is nested under it, with a static segment (`@ChildRoute('actors')`) or a segment taken from the `@PathId` field (`@ChildRoute()`), so the `routes: [...]` list is optional. The parent and its children must be in the same library (`part` files count).
-* `@ForwardTo(Child)` on a parent without a screen redirects its own address to `Child`; its children do not inherit that redirect.
-* Clear build errors for a `@ChildRoute` without a parent route, without a segment or `@PathId`, with both, with two `@PathId`, or without its own `build`.
-
 ## 4.5.5
 
 * Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.

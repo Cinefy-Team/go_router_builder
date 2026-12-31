@@ -557,36 +557,3 @@ produce. Two optional companion files tune a case:
   An empty file asserts that the builder logs nothing.
 
 To run tests in examples, run `flutter test` from `packages/go_router_builder/example`.
-
-
-## Extensions in this fork
-
-Child routes can be declared by extending their parent instead of listing them in `routes: [...]`, and they take the parent's path parameters with `super`:
-
-```dart
-@TypedGoRoute<MovieListRoute>(path: '/movies')
-class MovieListRoute extends GoRouteData with $MovieListRoute { /* ... */ }
-
-@ChildRoute()
-class MovieDetailsRoute extends MovieListRoute with $MovieDetailsRoute {
-  const MovieDetailsRoute({required this.movieId});
-
-  @PathId()
-  final int movieId; // becomes /movies/:movieId
-
-  /* build */
-}
-
-@ChildRoute('actors')
-class MovieActorsRoute extends MovieDetailsRoute with $MovieActorsRoute {
-  const MovieActorsRoute({required super.movieId}); // no field, no ':movieId'
-
-  /* build */
-}
-```
-
-* Every child must declare its own `build` or `buildPage`.
-* Parent and children must be in the same library (the builder runs per library).
-* `@ForwardTo(Child)` on a parent that has no screen opens `Child` for the parent's own address.
-* The annotations live in the small `typed_route_annotations` package.
-* Existing `@TypedGoRoute` trees with `routes: [...]` keep working next to this form.

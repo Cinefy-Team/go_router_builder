@@ -1,0 +1,39 @@
+# What this fork changes
+
+Everything here is additive: code written for the upstream version generates the same output. The notes live in this file, and not in the package's `CHANGELOG.md` and `README.md`, so a new upstream release merges without conflicts there.
+
+* A route can take the parameters of the route it extends with `super`, so a child does not redeclare `movieId`. Field lookup includes inherited fields (path, query, `$extra` and parameter codecs).
+* New `@ChildRoute`, `@PathId` and `@ForwardTo` annotations, in the `typed_route_annotations` package. A class that extends an annotated route is nested under it, with a static segment (`@ChildRoute('actors')`) or a segment taken from the `@PathId` field (`@ChildRoute()`), so the `routes: [...]` list is optional. Existing `@TypedGoRoute` trees with `routes: [...]` keep working next to this form.
+* `@ForwardTo(Child)` on a parent without a screen redirects its own address to `Child`. The children of that parent do not inherit the redirect.
+* Clear build errors for a `@ChildRoute` without a parent route, without a segment or `@PathId`, with both, with two `@PathId`, or without its own `build`.
+
+## Usage
+
+```dart
+@TypedGoRoute<MovieListRoute>(path: '/movies')
+class MovieListRoute extends GoRouteData with $MovieListRoute { /* ... */ }
+
+@ChildRoute()
+class MovieDetailsRoute extends MovieListRoute with $MovieDetailsRoute {
+  const MovieDetailsRoute({required this.movieId});
+
+  @PathId()
+  final int movieId; // becomes /movies/:movieId
+
+  /* build */
+}
+
+@ChildRoute('actors')
+class MovieActorsRoute extends MovieDetailsRoute with $MovieActorsRoute {
+  const MovieActorsRoute({required super.movieId}); // no field, no ':movieId'
+
+  /* build */
+}
+```
+
+* Every child declares its own `build` or `buildPage`.
+* Parent and children live in the same library (`part` files count), because the builder runs per library.
+
+## Keeping up with upstream
+
+A weekly workflow compares the latest `go_router_builder` on pub.dev with `UPSTREAM_VERSION`. The `upstream` branch holds the pure original of each release; the workflow merges it into `update/<version>`, runs the official suite, ours and the example, and opens a pull request, or an issue when something fails. It never merges by itself.
