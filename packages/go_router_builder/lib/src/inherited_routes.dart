@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:source_gen/source_gen.dart';
 
@@ -120,6 +121,10 @@ const TypeChecker _inShell = TypeChecker.fromUrl('$_annotationsUrl#InShell');
 /// with the go_router ones.
 const TypeChecker tabShellChecker = _tabShell;
 
+const TypeChecker _typedGoRoute = TypeChecker.fromUrl(
+  'package:go_router/src/route_data.dart#TypedGoRoute',
+);
+
 /// The class named by `@InShell` on [cls], or null when it has none.
 ClassElement? inShellOf(ClassElement cls) {
   final obj = _inShell.firstAnnotationOfExact(cls);
@@ -127,11 +132,9 @@ ClassElement? inShellOf(ClassElement cls) {
     return null;
   }
   final Element? target = obj.getField('shell')?.toTypeValue()?.element;
-  if (target is! ClassElement ||
-      !_tabShell.hasAnnotationOfExact(target) ||
-      target.library != cls.library) {
+  if (target is! ClassElement || !_tabShell.hasAnnotationOfExact(target)) {
     throw InvalidGenerationSourceError(
-      '@InShell on ${cls.displayName} must name a @TypedTabShell class declared in the same library.',
+      '@InShell on ${cls.displayName} must name a @TypedTabShell class.',
       element: cls,
     );
   }
@@ -141,3 +144,44 @@ ClassElement? inShellOf(ClassElement cls) {
 /// The classes of [library] marked with `@InShell`, in declaration order.
 Iterable<ClassElement> inShellClassesOf(LibraryElement library) =>
     library.classes.where(_inShell.hasAnnotationOfExact);
+
+/// The tab classes that the `@TypedTabShell` class [shell] lists, in order.
+///
+/// Each one must be a `@TypedGoRoute` class marked with `@InShell(shell)`; the
+/// tab is declared in any library, so this is checked from both sides.
+List<ClassElement> tabsOf(ClassElement shell) {
+  final List<DartObject>? listed = _tabShell
+      .firstAnnotationOfExact(shell)
+      ?.getField('tabs')
+      ?.toListValue();
+  final tabs = <ClassElement>[];
+  for (final DartObject? entry in listed ?? const <DartObject>[]) {
+    final Element? tab = entry?.toTypeValue()?.element;
+    if (tab is! ClassElement) {
+      throw InvalidGenerationSourceError(
+        '@TypedTabShell on ${shell.displayName} lists something that is not a route class.',
+        element: shell,
+      );
+    }
+    if (!_typedGoRoute.hasAnnotationOfExact(tab)) {
+      throw InvalidGenerationSourceError(
+        'Tab ${tab.displayName} of ${shell.displayName} needs a @TypedGoRoute on its class.',
+        element: shell,
+      );
+    }
+    if (inShellOf(tab) != shell) {
+      throw InvalidGenerationSourceError(
+        'Tab ${tab.displayName} of ${shell.displayName} must be marked @InShell(${shell.displayName}).',
+        element: shell,
+      );
+    }
+    tabs.add(tab);
+  }
+  if (tabs.isEmpty) {
+    throw InvalidGenerationSourceError(
+      '@TypedTabShell on ${shell.displayName} has no tab: list the route classes in tabs.',
+      element: shell,
+    );
+  }
+  return tabs;
+}

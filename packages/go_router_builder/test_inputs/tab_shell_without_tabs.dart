@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:typed_route_annotations/typed_route_annotations.dart';
 
-@TypedTabShell<EmptyShellRoute>()
+@TypedTabShell<EmptyShellRoute>(tabs: [])
 class EmptyShellRoute extends StatefulShellRouteData {
   const EmptyShellRoute();
 }

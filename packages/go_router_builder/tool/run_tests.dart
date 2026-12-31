@@ -65,7 +65,12 @@ Future<void> main() async {
       final String path = file.path.replaceAll(r'\', '/');
       final targetLibraryAssetId = '__test__|$path';
       final LibraryElement element = await resolveSources<LibraryElement>(
-        <String, String>{targetLibraryAssetId: file.readAsStringSync()},
+        // Every input is offered as a source, so an input can import another
+        // one (a tab declared in a different library than its shell).
+        <String, String>{
+          for (final File other in testFiles)
+            '__test__|${other.path.replaceAll(r'\', '/')}': other.readAsStringSync(),
+        },
         (Resolver resolver) async {
           final assetId = AssetId.parse(targetLibraryAssetId);
           return resolver.libraryFor(assetId);

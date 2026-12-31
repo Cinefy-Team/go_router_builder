@@ -1,37 +1,20 @@
 RouteBase get $homeRoute => StatefulShellRouteData.$route(
   factory: $HomeRouteExtension._fromState,
   branches: [
-    StatefulShellBranchData.$branch(
-      routes: [
-        GoRouteData.$route(
-          path: '/feed',
-          hasOverriddenOnExit: false,
-          factory: $FeedRoute._fromState,
-        ),
-      ],
-    ),
-    StatefulShellBranchData.$branch(
-      routes: [
-        GoRouteData.$route(
-          path: '/search',
-          hasOverriddenOnExit: false,
-          factory: $SearchRoute._fromState,
-          routes: [
-            GoRouteData.$route(
-              path: 'details',
-              hasOverriddenOnExit: true,
-              factory: $SearchDetailsRoute._fromState,
-            ),
-          ],
-        ),
-      ],
-    ),
+    StatefulShellBranchData.$branch(routes: [$feedRoute]),
+    StatefulShellBranchData.$branch(routes: [$searchRoute]),
   ],
 );
 
 extension $HomeRouteExtension on HomeRoute {
   static HomeRoute _fromState(GoRouterState state) => const HomeRoute();
 }
+
+RouteBase get $feedRoute => GoRouteData.$route(
+  path: '/feed',
+  hasOverriddenOnExit: false,
+  factory: $FeedRoute._fromState,
+);
 
 mixin $FeedRoute on GoRouteData {
   static FeedRoute _fromState(GoRouterState state) => const FeedRoute();
@@ -52,6 +35,19 @@ mixin $FeedRoute on GoRouteData {
   @override
   void replace(BuildContext context) => context.replace(location);
 }
+
+RouteBase get $searchRoute => GoRouteData.$route(
+  path: '/search',
+  hasOverriddenOnExit: false,
+  factory: $SearchRoute._fromState,
+  routes: [
+    GoRouteData.$route(
+      path: 'details',
+      hasOverriddenOnExit: true,
+      factory: $SearchDetailsRoute._fromState,
+    ),
+  ],
+);
 
 mixin $SearchRoute on GoRouteData {
   static SearchRoute _fromState(GoRouterState state) => const SearchRoute();

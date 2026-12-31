@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
-import 'package:collection/collection.dart';
 import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
@@ -76,58 +75,49 @@ ${getters.map((String e) => "$e,").join('\n')}
       );
     }
 
-    _moveTabsIntoShells(library.element, configs);
+    final Set<Element> tabbed = _checkTabs(library.element, configs);
     reportDuplicateRoutePaths(configs, duplicatePathSeverity);
     _checkChildRoutesHaveParents(library.element, configs);
 
     for (final config in configs) {
       final InfoIterable generatedValue = config.generateMembers();
-      getters.add(generatedValue.routeGetterName);
+      if (!tabbed.contains(config.routeDataClass)) {
+        getters.add(generatedValue.routeGetterName);
+      }
       values.addAll(generatedValue.members);
     }
   }
 
-  /// Moves every `@InShell` route under the `@TypedTabShell` it names, one
-  /// branch each, in declaration order. The shell keeps its own position.
-  void _moveTabsIntoShells(LibraryElement library, List<RouteBaseConfig> configs) {
-    final shells = <Element, StatefulShellRouteConfig>{
-      for (final RouteBaseConfig c in configs)
-        if (c is StatefulShellRouteConfig) c.routeDataClass: c,
-    };
+  /// The `@InShell` routes of [library] are built here like any other route,
+  /// but they are not roots: their shell builds them as one of its branches.
+  /// Returns the classes whose getter must stay out of `$appRoutes`.
+  Set<Element> _checkTabs(LibraryElement library, List<RouteBaseConfig> configs) {
     final tabbed = <Element>{};
     for (final ClassElement cls in inShellClassesOf(library)) {
-      final ClassElement shellClass = inShellOf(cls)!;
+      final ClassElement shell = inShellOf(cls)!;
       if (hasChildRouteAnnotation(cls)) {
         throw InvalidGenerationSourceError(
           '${cls.displayName} is both @InShell and @ChildRoute; a tab must be a root route.',
           element: cls,
         );
       }
-      final RouteBaseConfig? route = configs.firstWhereOrNull(
-        (RouteBaseConfig c) => c is GoRouteConfig && c.routeDataClass == cls,
-      );
-      if (route == null) {
+      if (!configs.any((RouteBaseConfig c) => c is GoRouteConfig && c.routeDataClass == cls)) {
         throw InvalidGenerationSourceError(
           '@InShell on ${cls.displayName} needs a @TypedGoRoute on the same class.',
           element: cls,
         );
       }
-      addTabToShell(shells[shellClass]!, route);
-      tabbed.add(cls);
-    }
-    for (final MapEntry<Element, StatefulShellRouteConfig> shell in shells.entries) {
-      if (shell.value.children.isEmpty && _isTabShell(shell.key)) {
+      if (!tabsOf(shell).contains(cls)) {
         throw InvalidGenerationSourceError(
-          '@TypedTabShell on ${shell.key.displayName} has no tab: mark route classes with '
-          '@InShell(${shell.key.displayName}).',
-          element: shell.key,
+          '${cls.displayName} is marked @InShell(${shell.displayName}) but ${shell.displayName} does '
+          'not list it in tabs.',
+          element: cls,
         );
       }
+      tabbed.add(cls);
     }
-    configs.removeWhere((RouteBaseConfig c) => tabbed.contains(c.routeDataClass));
+    return tabbed;
   }
-
-  bool _isTabShell(Element e) => tabShellChecker.hasAnnotationOfExact(e);
 
   /// Every `@ChildRoute` class must be reached from a `@TypedGoRoute` in the
   /// same library through `extends`; otherwise it would silently get no route.
@@ -159,7 +149,7 @@ ${getters.map((String e) => "$e,").join('\n')}
         element: element,
       );
     }
-    return tabShellConfig(element);
+    return tabShellConfig(element, tabsOf(element));
   }
 
   RouteBaseConfig _configForAnnotatedElement(Element element, ConstantReader annotation) {

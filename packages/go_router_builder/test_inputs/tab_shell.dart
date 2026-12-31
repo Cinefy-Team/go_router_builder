@@ -12,16 +12,13 @@ mixin $SearchRoute {}
 
 mixin $SearchDetailsRoute {}
 
-@TypedTabShell<HomeRoute>()
+@TypedTabShell<HomeRoute>(tabs: [FeedRoute, SearchRoute])
 class HomeRoute extends StatefulShellRouteData {
   const HomeRoute();
 
   @override
-  Widget builder(
-    BuildContext context,
-    GoRouterState state,
-    StatefulNavigationShell navigationShell,
-  ) => navigationShell;
+  Widget builder(BuildContext context, GoRouterState state, StatefulNavigationShell navigationShell) =>
+      navigationShell;
 }
 
 @TypedGoRoute<FeedRoute>(path: '/feed')
@@ -39,8 +36,7 @@ class SearchRoute extends GoRouteData with $SearchRoute {
   const SearchRoute();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const Text('search');
+  Widget build(BuildContext context, GoRouterState state) => const Text('search');
 }
 
 @ChildRoute('details')
@@ -48,6 +44,5 @@ class SearchDetailsRoute extends SearchRoute with $SearchDetailsRoute {
   const SearchDetailsRoute();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const Text('details');
+  Widget build(BuildContext context, GoRouterState state) => const Text('details');
 }

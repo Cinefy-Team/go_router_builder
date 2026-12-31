@@ -10,7 +10,7 @@ mixin $RootTabRoute {}
 
 mixin $ChildTabRoute {}
 
-@TypedTabShell<ChildShellRoute>()
+@TypedTabShell<ChildShellRoute>(tabs: [RootTabRoute])
 class ChildShellRoute extends StatefulShellRouteData {
   const ChildShellRoute();
 }

@@ -138,34 +138,62 @@ extension $_extensionName on $_className {
   String get dataConvertionFunctionName => r'$route';
 }
 
-/// The shell of a `@TypedTabShell`: one branch per `@InShell` route.
-StatefulShellRouteConfig tabShellConfig(InterfaceElement element) => StatefulShellRouteConfig._(
-  routeDataClass: element,
-  parent: null,
-  parentNavigatorKey: RouteBaseConfig._generateParameterGetterCode(
-    element,
-    parameterName: r'$parentNavigatorKey',
-  ),
-  restorationScopeId: RouteBaseConfig._generateParameterGetterCode(
-    element,
-    parameterName: r'$restorationScopeId',
-  ),
-  navigatorContainerBuilder: RouteBaseConfig._generateParameterGetterCode(
-    element,
-    parameterName: r'$navigatorContainerBuilder',
-  ),
-);
-
-/// Puts [route] in its own branch of [shell].
-void addTabToShell(StatefulShellRouteConfig shell, RouteBaseConfig route) {
-  final branch = StatefulShellBranchConfig._(
-    navigatorKey: null,
-    routeDataClass: route.routeDataClass,
-    parent: shell,
-    observers: null,
+/// The shell of a `@TypedTabShell`: one branch per listed tab.
+///
+/// A tab can be declared in another library, where its own getter is built, so
+/// the branch refers to that getter instead of building the route again.
+StatefulShellRouteConfig tabShellConfig(InterfaceElement element, List<ClassElement> tabs) {
+  final shell = StatefulShellRouteConfig._(
+    routeDataClass: element,
+    parent: null,
+    parentNavigatorKey: RouteBaseConfig._generateParameterGetterCode(
+      element,
+      parameterName: r'$parentNavigatorKey',
+    ),
+    restorationScopeId: RouteBaseConfig._generateParameterGetterCode(
+      element,
+      parameterName: r'$restorationScopeId',
+    ),
+    navigatorContainerBuilder: RouteBaseConfig._generateParameterGetterCode(
+      element,
+      parameterName: r'$navigatorContainerBuilder',
+    ),
   );
-  branch._children.add(route);
-  shell._children.add(branch);
+  for (final tab in tabs) {
+    final branch = StatefulShellBranchConfig._(
+      navigatorKey: null,
+      routeDataClass: tab,
+      parent: shell,
+      observers: null,
+    );
+    branch._children.add(_TabRouteRef._(tab, branch));
+    shell._children.add(branch);
+  }
+  return shell;
+}
+
+/// A tab as the shell sees it: the generated getter of its own route.
+class _TabRouteRef extends RouteBaseConfig {
+  _TabRouteRef._(InterfaceElement tab, RouteBaseConfig parent)
+    : super._(routeDataClass: tab, parent: parent);
+
+  @override
+  String _invokesRouteConstructor() => _routeGetterName;
+
+  @override
+  Iterable<String> classDeclarations() => const <String>[];
+
+  @override
+  String get factorConstructorParameters => '';
+
+  @override
+  String get routeConstructorParameters => '';
+
+  @override
+  String get routeDataClassName => 'GoRouteData';
+
+  @override
+  String get dataConvertionFunctionName => r'$route';
 }
 
 /// The configuration to generate class declarations for a StatefulShellBranchData.

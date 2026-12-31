@@ -1,0 +1,12 @@
+RouteBase get $remoteShellRoute => StatefulShellRouteData.$route(
+  factory: $RemoteShellRouteExtension._fromState,
+  branches: [
+    StatefulShellBranchData.$branch(routes: [$remoteFirstRoute]),
+    StatefulShellBranchData.$branch(routes: [$remoteSecondRoute]),
+  ],
+);
+
+extension $RemoteShellRouteExtension on RemoteShellRoute {
+  static RemoteShellRoute _fromState(GoRouterState state) =>
+      const RemoteShellRoute();
+}

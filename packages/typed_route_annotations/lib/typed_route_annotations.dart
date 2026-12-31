@@ -17,16 +17,19 @@ class ChildRoute {
 
 /// Marks a `StatefulShellRouteData` class as a bar of tabs.
 ///
-/// Every `@TypedGoRoute` class marked with `@InShell` pointing at it, in the
-/// same library, becomes one tab, in the order the classes are declared. The
-/// tab paths stay on the route classes; nothing else is listed here.
+/// [tabs] lists the tab routes in the order of the bar. Each one is a
+/// `@TypedGoRoute` class marked with `@InShell` that names this shell, and it
+/// can be declared in any library, so a tab keeps its own path, its
+/// `@ChildRoute` children and its own routes file.
 class TypedTabShell<T extends StatefulShellRouteData> {
-  const TypedTabShell();
+  const TypedTabShell({required this.tabs});
+
+  final List<Type> tabs;
 }
 
-/// Puts a `@TypedGoRoute` class in the tab bar of [shell] (a `@TypedTabShell`
-/// class declared in the same library). The route keeps its own path and
-/// its `@ChildRoute` children.
+/// Marks a `@TypedGoRoute` class as a tab of [shell], a `@TypedTabShell` class
+/// that lists it in `tabs`. The route is then built inside the shell and no
+/// longer registered as a root of its own.
 class InShell {
   const InShell(this.shell);
 
