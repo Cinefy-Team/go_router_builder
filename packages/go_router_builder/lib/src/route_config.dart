@@ -16,6 +16,7 @@ import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
 import 'duplicate_path_severity.dart';
+import 'inherited_routes.dart';
 import 'path_utils.dart';
 import 'type_helpers.dart';
 
@@ -452,6 +453,63 @@ class GoRouteConfig extends RouteBaseConfig with _GoRouteMixin {
   /// The parent navigator key.
   final String? parentNavigatorKey;
 
+  /// Adds the `@ChildRoute` classes that extend this route's class.
+  void _addChildrenByExtends() {
+    final InterfaceElement self = routeDataClass;
+    if (self is! ClassElement) {
+      return;
+    }
+    for (final ClassElement child in childRouteClasses(self)) {
+      final route = GoRouteConfig._(
+        path: childRoutePath(child),
+        name: null,
+        caseSensitive: true,
+        hasOverriddenOnExit: hasInheritedOnExit(child),
+        parentNavigatorKey: RouteBaseConfig._generateParameterGetterCode(
+          child,
+          parameterName: r'$parentNavigatorKey',
+        ),
+        routeDataClass: child,
+        parent: this,
+      );
+      _children.add(route);
+      route._addChildrenByExtends();
+    }
+  }
+
+  /// Members of a `@ForwardTo` parent: it redirects its own address to the
+  /// target and shows a page that forwards again when uncovered. The children
+  /// of such a parent must not inherit that redirect.
+  String get _forwardMembers {
+    final InterfaceElement self = routeDataClass;
+    final ClassElement? target = self is ClassElement ? forwardTargetOf(self) : null;
+    if (target != null) {
+      final String constKeyword = target.unnamedConstructor!.isConst ? 'const ' : '';
+      final String targetLocation = '$constKeyword${target.displayName}().location';
+      return '''
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      state.uri.path == location ? $targetLocation : null;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      ForwardWhenRevealed($targetLocation);
+''';
+    }
+    for (RouteBaseConfig? p = parent; p != null; p = p.parent) {
+      final InterfaceElement pc = p.routeDataClass;
+      if (pc is ClassElement && forwardTargetOf(pc) != null) {
+        return '''
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) => null;
+''';
+      }
+    }
+    return '';
+  }
+
   @override
   String get _basePathForLocation => _joinedPath;
 
@@ -491,7 +549,7 @@ mixin $_mixinName on $routeDataClassName {
   @override
   void replace(BuildContext context) =>
       context.replace(location${_extraParam != null ? ', extra: $selfFieldName.$extraFieldName' : ''});
-}
+$_forwardMembers}
 ''';
   }
 
@@ -766,10 +824,17 @@ abstract class RouteBaseConfig {
           ),
     );
 
+    if (value is GoRouteConfig) {
+      value._addChildrenByExtends();
+    }
+
     return value;
   }
 
   final List<RouteBaseConfig> _children = <RouteBaseConfig>[];
+
+  /// The routes nested directly under this one.
+  Iterable<RouteBaseConfig> get children => _children;
 
   /// The `RouteData` class this class represents.
   final InterfaceElement routeDataClass;
@@ -885,12 +950,22 @@ $routeDataClassName.$dataConvertionFunctionName(
 ''';
   }
 
-  PropertyAccessorElement? _field(String name) => routeDataClass.getGetter(name);
+  // Looks through superclasses too, so a child route can take a parameter of
+  // its parent route with `super.name`.
+  PropertyAccessorElement? _field(String name) =>
+      routeDataClass.lookUpGetter(name: name, library: routeDataClass.library);
 
-  List<ElementAnnotation>? _fieldMetadata(String name) => routeDataClass.fields
-      .firstWhereOrNull((FieldElement element) => element.displayName == name)
-      ?.metadata
-      .annotations;
+  List<ElementAnnotation>? _fieldMetadata(String name) {
+    for (InterfaceElement? c = routeDataClass; c != null; c = c.supertype?.element) {
+      final FieldElement? field = c.fields.firstWhereOrNull(
+        (FieldElement element) => element.displayName == name,
+      );
+      if (field != null) {
+        return field.metadata.annotations;
+      }
+    }
+    return null;
+  }
 
   /// The name of `RouteData` subclass this configuration represents.
   @protected

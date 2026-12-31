@@ -1,0 +1,1 @@
+@ChildRoute() on EmptyRoute needs a segment (@ChildRoute('x')) or a @PathId field.

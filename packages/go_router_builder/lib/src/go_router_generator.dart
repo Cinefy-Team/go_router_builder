@@ -11,6 +11,7 @@ import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
 import 'duplicate_path_severity.dart';
+import 'inherited_routes.dart';
 import 'route_config.dart';
 
 const String _routeDataUrl = 'package:go_router/src/route_data.dart';
@@ -72,11 +73,33 @@ ${getters.map((String e) => "$e,").join('\n')}
     }
 
     reportDuplicateRoutePaths(configs, duplicatePathSeverity);
+    _checkChildRoutesHaveParents(library.element, configs);
 
     for (final config in configs) {
       final InfoIterable generatedValue = config.generateMembers();
       getters.add(generatedValue.routeGetterName);
       values.addAll(generatedValue.members);
+    }
+  }
+
+  /// Every `@ChildRoute` class must be reached from a `@TypedGoRoute` in the
+  /// same library through `extends`; otherwise it would silently get no route.
+  void _checkChildRoutesHaveParents(LibraryElement library, List<RouteBaseConfig> configs) {
+    final reached = <Element>{};
+    void walk(RouteBaseConfig c) {
+      reached.add(c.routeDataClass);
+      c.children.forEach(walk);
+    }
+
+    configs.forEach(walk);
+    for (final ClassElement c in childRouteClassesOf(library)) {
+      if (!reached.contains(c)) {
+        throw InvalidGenerationSourceError(
+          '@ChildRoute class ${c.displayName} must extend, in the same library, a class annotated with '
+          '@TypedGoRoute or another @ChildRoute (it extends "${c.supertype?.element.displayName}").',
+          element: c,
+        );
+      }
     }
   }
 

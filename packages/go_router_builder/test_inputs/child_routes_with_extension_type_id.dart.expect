@@ -1,0 +1,91 @@
+RouteBase get $showListRoute => GoRouteData.$route(
+  path: '/shows',
+  hasOverriddenOnExit: false,
+  factory: $ShowListRoute._fromState,
+  routes: [
+    GoRouteData.$route(
+      path: ':showId',
+      hasOverriddenOnExit: true,
+      factory: $ShowRoute._fromState,
+      routes: [
+        GoRouteData.$route(
+          path: 'seasons',
+          hasOverriddenOnExit: true,
+          factory: $ShowSeasonsRoute._fromState,
+        ),
+      ],
+    ),
+  ],
+);
+
+mixin $ShowListRoute on GoRouteData {
+  static ShowListRoute _fromState(GoRouterState state) => const ShowListRoute();
+
+  @override
+  String get location => GoRouteData.$location('/shows');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ShowRoute on GoRouteData {
+  static ShowRoute _fromState(GoRouterState state) =>
+      ShowRoute(showId: int.parse(state.pathParameters['showId']!) as ShowId);
+
+  ShowRoute get _self => this as ShowRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/shows/${Uri.encodeComponent(_self.showId.toString())}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ShowSeasonsRoute on GoRouteData {
+  static ShowSeasonsRoute _fromState(GoRouterState state) => ShowSeasonsRoute(
+    showId: int.parse(state.pathParameters['showId']!) as ShowId,
+  );
+
+  ShowSeasonsRoute get _self => this as ShowSeasonsRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/shows/${Uri.encodeComponent(_self.showId.toString())}/seasons',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+

@@ -1,0 +1,1 @@
+@ChildRoute class OrphanRoute must extend, in the same library, a class annotated with @TypedGoRoute or another @ChildRoute (it extends "Plain").

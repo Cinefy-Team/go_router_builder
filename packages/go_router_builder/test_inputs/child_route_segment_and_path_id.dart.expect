@@ -1,0 +1,1 @@
+BothRoute has both a segment "both" and a @PathId; split it into two classes.

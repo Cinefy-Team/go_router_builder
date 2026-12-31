@@ -1,0 +1,199 @@
+RouteBase get $movieListRoute => GoRouteData.$route(
+  path: '/movies',
+  hasOverriddenOnExit: false,
+  factory: $MovieListRoute._fromState,
+  routes: [
+    GoRouteData.$route(
+      path: 'top',
+      hasOverriddenOnExit: true,
+      factory: $TopMoviesRoute._fromState,
+    ),
+    GoRouteData.$route(
+      path: ':movieId',
+      hasOverriddenOnExit: true,
+      factory: $MovieDetailsRoute._fromState,
+      routes: [
+        GoRouteData.$route(
+          path: 'actors',
+          hasOverriddenOnExit: true,
+          factory: $MovieActorsRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: ':actorId',
+              hasOverriddenOnExit: true,
+              factory: $MovieActorRoute._fromState,
+            ),
+          ],
+        ),
+        GoRouteData.$route(
+          path: 'reviews',
+          hasOverriddenOnExit: true,
+          factory: $MovieReviewsRoute._fromState,
+        ),
+      ],
+    ),
+  ],
+);
+
+mixin $MovieListRoute on GoRouteData {
+  static MovieListRoute _fromState(GoRouterState state) =>
+      const MovieListRoute();
+
+  @override
+  String get location => GoRouteData.$location('/movies');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $TopMoviesRoute on GoRouteData {
+  static TopMoviesRoute _fromState(GoRouterState state) =>
+      const TopMoviesRoute();
+
+  @override
+  String get location => GoRouteData.$location('/movies/top');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $MovieDetailsRoute on GoRouteData {
+  static MovieDetailsRoute _fromState(GoRouterState state) => MovieDetailsRoute(
+    movieId: int.parse(state.pathParameters['movieId']!),
+    sort: state.uri.queryParameters['sort'],
+  );
+
+  MovieDetailsRoute get _self => this as MovieDetailsRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/movies/${Uri.encodeComponent(_self.movieId.toString())}',
+    queryParams: {if (_self.sort != null) 'sort': _self.sort},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $MovieActorsRoute on GoRouteData {
+  static MovieActorsRoute _fromState(GoRouterState state) => MovieActorsRoute(
+    movieId: int.parse(state.pathParameters['movieId']!),
+    sort: state.uri.queryParameters['sort'],
+  );
+
+  MovieActorsRoute get _self => this as MovieActorsRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/movies/${Uri.encodeComponent(_self.movieId.toString())}/actors',
+    queryParams: {if (_self.sort != null) 'sort': _self.sort},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $MovieActorRoute on GoRouteData {
+  static MovieActorRoute _fromState(GoRouterState state) => MovieActorRoute(
+    movieId: int.parse(state.pathParameters['movieId']!),
+    actorId: int.parse(state.pathParameters['actorId']!),
+  );
+
+  MovieActorRoute get _self => this as MovieActorRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/movies/${Uri.encodeComponent(_self.movieId.toString())}/actors/${Uri.encodeComponent(_self.actorId.toString())}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $MovieReviewsRoute on GoRouteData {
+  static MovieReviewsRoute _fromState(GoRouterState state) => MovieReviewsRoute(
+    movieId: int.parse(state.pathParameters['movieId']!),
+    page: _$convertMapValue('page', state.uri.queryParameters, int.parse) ?? 1,
+  );
+
+  MovieReviewsRoute get _self => this as MovieReviewsRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/movies/${Uri.encodeComponent(_self.movieId.toString())}/reviews',
+    queryParams: {if (_self.page != 1) 'page': _self.page.toString()},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+T? _$convertMapValue<T>(
+  String key,
+  Map<String, String> map,
+  T? Function(String) converter,
+) {
+  final value = map[key];
+  return value == null ? null : converter(value);
+}
+

@@ -1,0 +1,97 @@
+RouteBase get $preferencesRoute => GoRouteData.$route(
+  path: '/preferences',
+  hasOverriddenOnExit: false,
+  factory: $PreferencesRoute._fromState,
+  routes: [
+    GoRouteData.$route(
+      path: 'formats',
+      hasOverriddenOnExit: true,
+      factory: $PreferencesFormatsRoute._fromState,
+    ),
+    GoRouteData.$route(
+      path: 'genres',
+      hasOverriddenOnExit: true,
+      factory: $PreferencesGenresRoute._fromState,
+    ),
+  ],
+);
+
+mixin $PreferencesRoute on GoRouteData {
+  static PreferencesRoute _fromState(GoRouterState state) =>
+      const PreferencesRoute();
+
+  @override
+  String get location => GoRouteData.$location('/preferences');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      state.uri.path == location
+      ? const PreferencesFormatsRoute().location
+      : null;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      ForwardWhenRevealed(const PreferencesFormatsRoute().location);
+}
+
+mixin $PreferencesFormatsRoute on GoRouteData {
+  static PreferencesFormatsRoute _fromState(GoRouterState state) =>
+      const PreferencesFormatsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/preferences/formats');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) => null;
+}
+
+mixin $PreferencesGenresRoute on GoRouteData {
+  static PreferencesGenresRoute _fromState(GoRouterState state) =>
+      const PreferencesGenresRoute();
+
+  @override
+  String get location => GoRouteData.$location('/preferences/genres');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) => null;
+}
+
