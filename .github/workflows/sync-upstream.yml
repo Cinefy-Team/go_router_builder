@@ -1,0 +1,114 @@
+name: Sync upstream
+
+# Brings a new go_router_builder release from flutter/packages. It never merges
+# by itself: it opens a pull request when everything passes, or one issue when
+# something fails.
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Upstream version X.Y.Z (empty: the latest stable on pub.dev)'
+        required: false
+        default: ''
+
+# Two runs at once could both try to create the same branch.
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  sync:
+    name: Sync go_router_builder
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set the git identity
+        run: |
+          git config user.name "Anselmo Anjos"
+          git config user.email "120151924+ansjdev@users.noreply.github.com"
+
+      - name: Sync
+        id: sync
+        env:
+          TARGET: ${{ inputs.version }}
+          REPORT_DIR: ${{ runner.temp }}/sync-report
+        run: bash .github/scripts/sync-upstream.sh
+
+      # `upstream` is only ever fast-forwarded; there is no force push anywhere.
+      - name: Push the upstream branch
+        if: contains('ready conflict tests_failed', steps.sync.outputs.status)
+        run: git push origin upstream
+
+      - name: Push the update branch
+        if: contains('ready tests_failed', steps.sync.outputs.status)
+        env:
+          BRANCH: ${{ steps.sync.outputs.branch }}
+        run: git push origin "refs/heads/$BRANCH:refs/heads/$BRANCH"
+
+      - name: Open the pull request
+        id: pr
+        if: steps.sync.outputs.status == 'ready'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.sync.outputs.branch }}
+          VERSION: ${{ steps.sync.outputs.version }}
+          REPORT: ${{ steps.sync.outputs.report }}
+        run: |
+          if gh pr create --base main --head "$BRANCH" \
+              --title "chore: sync go_router_builder $VERSION from upstream" \
+              --body-file "$REPORT"; then
+            echo "opened=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "opened=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Could not open the pull request. Check Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests'."
+          fi
+
+      # One issue per version: an open one with the same title is reused.
+      - name: Open an issue when it needs attention
+        if: steps.sync.outputs.status == 'conflict' || steps.sync.outputs.status == 'tests_failed' || steps.sync.outputs.status == 'no_tag' || steps.pr.outputs.opened == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.sync.outputs.status }}
+          VERSION: ${{ steps.sync.outputs.version }}
+          BRANCH: ${{ steps.sync.outputs.branch }}
+          REPORT: ${{ steps.sync.outputs.report }}
+        run: |
+          case "$STATUS" in
+            conflict) reason="conflicts with our changes" ;;
+            tests_failed) reason="tests failed" ;;
+            no_tag) reason="tag not found" ;;
+            *) reason="could not open the pull request" ;;
+          esac
+          title="Upstream sync $VERSION needs attention: $reason"
+          found="$(gh issue list --state open --search "\"Upstream sync $VERSION needs attention\" in:title" --json number --jq 'length')"
+          if [ "$found" != "0" ]; then
+            echo "An open issue for $VERSION already exists."
+            exit 0
+          fi
+          {
+            cat "$REPORT"
+            if [ "$STATUS" = "tests_failed" ] || [ "$STATUS" = "ready" ]; then
+              echo
+              echo "The branch \`$BRANCH\` has the merge, ready to inspect."
+            fi
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"

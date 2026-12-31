@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  builder:
+    name: Builder (unit tests and cases)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: packages/go_router_builder
+        run: flutter pub get
+
+      - name: Unit tests
+        working-directory: packages/go_router_builder
+        run: dart test
+
+      # Compares the generated code with every file in test_inputs, the
+      # upstream ones and ours.
+      - name: Builder cases
+        working-directory: packages/go_router_builder
+        run: dart run tool/run_tests.dart
+
+  example:
+    name: Example app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Generate code
+        working-directory: example
+        run: dart run build_runner build -d
+
+      - name: Analyze
+        working-directory: example
+        run: flutter analyze
+
+      - name: Widget tests
+        working-directory: example
+        run: flutter test
