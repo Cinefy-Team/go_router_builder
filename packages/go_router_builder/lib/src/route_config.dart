@@ -138,6 +138,36 @@ extension $_extensionName on $_className {
   String get dataConvertionFunctionName => r'$route';
 }
 
+/// The shell of a `@TypedTabShell`: one branch per `@InShell` route.
+StatefulShellRouteConfig tabShellConfig(InterfaceElement element) => StatefulShellRouteConfig._(
+  routeDataClass: element,
+  parent: null,
+  parentNavigatorKey: RouteBaseConfig._generateParameterGetterCode(
+    element,
+    parameterName: r'$parentNavigatorKey',
+  ),
+  restorationScopeId: RouteBaseConfig._generateParameterGetterCode(
+    element,
+    parameterName: r'$restorationScopeId',
+  ),
+  navigatorContainerBuilder: RouteBaseConfig._generateParameterGetterCode(
+    element,
+    parameterName: r'$navigatorContainerBuilder',
+  ),
+);
+
+/// Puts [route] in its own branch of [shell].
+void addTabToShell(StatefulShellRouteConfig shell, RouteBaseConfig route) {
+  final branch = StatefulShellBranchConfig._(
+    navigatorKey: null,
+    routeDataClass: route.routeDataClass,
+    parent: shell,
+    observers: null,
+  );
+  branch._children.add(route);
+  shell._children.add(branch);
+}
+
 /// The configuration to generate class declarations for a StatefulShellBranchData.
 class StatefulShellBranchConfig extends RouteBaseConfig {
   StatefulShellBranchConfig._({

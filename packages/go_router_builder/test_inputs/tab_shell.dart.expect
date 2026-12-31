@@ -1,0 +1,95 @@
+RouteBase get $homeRoute => StatefulShellRouteData.$route(
+  factory: $HomeRouteExtension._fromState,
+  branches: [
+    StatefulShellBranchData.$branch(
+      routes: [
+        GoRouteData.$route(
+          path: '/feed',
+          hasOverriddenOnExit: false,
+          factory: $FeedRoute._fromState,
+        ),
+      ],
+    ),
+    StatefulShellBranchData.$branch(
+      routes: [
+        GoRouteData.$route(
+          path: '/search',
+          hasOverriddenOnExit: false,
+          factory: $SearchRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'details',
+              hasOverriddenOnExit: true,
+              factory: $SearchDetailsRoute._fromState,
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+);
+
+extension $HomeRouteExtension on HomeRoute {
+  static HomeRoute _fromState(GoRouterState state) => const HomeRoute();
+}
+
+mixin $FeedRoute on GoRouteData {
+  static FeedRoute _fromState(GoRouterState state) => const FeedRoute();
+
+  @override
+  String get location => GoRouteData.$location('/feed');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $SearchRoute on GoRouteData {
+  static SearchRoute _fromState(GoRouterState state) => const SearchRoute();
+
+  @override
+  String get location => GoRouteData.$location('/search');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $SearchDetailsRoute on GoRouteData {
+  static SearchDetailsRoute _fromState(GoRouterState state) =>
+      const SearchDetailsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/search/details');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}

@@ -15,6 +15,24 @@ class ChildRoute {
   final String? segment;
 }
 
+/// Marks a `StatefulShellRouteData` class as a bar of tabs.
+///
+/// Every `@TypedGoRoute` class marked with `@InShell` pointing at it, in the
+/// same library, becomes one tab, in the order the classes are declared. The
+/// tab paths stay on the route classes; nothing else is listed here.
+class TypedTabShell<T extends StatefulShellRouteData> {
+  const TypedTabShell();
+}
+
+/// Puts a `@TypedGoRoute` class in the tab bar of [shell] (a `@TypedTabShell`
+/// class declared in the same library). The route keeps its own path and
+/// its `@ChildRoute` children.
+class InShell {
+  const InShell(this.shell);
+
+  final Type shell;
+}
+
 /// Marks the field that becomes the `:field` segment of a [ChildRoute].
 class PathId {
   const PathId();
